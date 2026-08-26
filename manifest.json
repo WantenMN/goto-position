@@ -4,6 +4,7 @@
 	"version": "1.0.0",
 	"minAppVersion": "1.13.0",
 	"description": "Jump to the top or bottom of the current note with commands, ribbon buttons, or a floating button.",
-	"author": "Wanten",
+	"author": "WantenMN",
+	"authorUrl": "https://github.com/WantenMN",
 	"isDesktopOnly": false
 }
