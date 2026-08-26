@@ -1,6 +1,6 @@
 {
 	"name": "goto-position",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"description": "Jump to the top or bottom of the current note with commands, ribbon buttons, or a floating button.",
 	"main": "main.js",
 	"type": "module",
