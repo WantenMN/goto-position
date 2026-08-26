@@ -1,0 +1,112 @@
+import { MarkdownView, Plugin } from 'obsidian';
+import { goToBottom, goToTop } from './commands';
+import { ScrollButton } from './scroll-button';
+import {
+	DEFAULT_SETTINGS,
+	GotoPositionSettings,
+	GotoPositionSettingTab,
+} from './settings';
+
+export default class GotoPositionPlugin extends Plugin {
+	settings!: GotoPositionSettings;
+	private topButtonEl: HTMLElement | null = null;
+	private bottomButtonEl: HTMLElement | null = null;
+	private scrollButton = new ScrollButton(this.app);
+
+	async onload() {
+		await this.loadSettings();
+
+		this.updateRibbonIcons();
+		this.updateScrollButton();
+		this.addSettingTab(new GotoPositionSettingTab(this.app, this));
+
+		this.registerEvent(
+			this.app.workspace.on('active-leaf-change', () => {
+				this.updateScrollButton();
+			}),
+		);
+
+		this.addCommand({
+			id: 'go-to-top',
+			name: 'Go to top',
+			icon: 'chevrons-up',
+			checkCallback: (checking) => {
+				const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+				if (!view || view.getMode() !== 'source') {
+					return false;
+				}
+				if (!checking) {
+					goToTop(view);
+				}
+				return true;
+			},
+		});
+
+		this.addCommand({
+			id: 'go-to-bottom',
+			name: 'Go to bottom',
+			icon: 'chevrons-down',
+			checkCallback: (checking) => {
+				const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+				if (!view || view.getMode() !== 'source') {
+					return false;
+				}
+				if (!checking) {
+					goToBottom(view);
+				}
+				return true;
+			},
+		});
+	}
+
+	async loadSettings() {
+		this.settings = Object.assign(
+			{},
+			DEFAULT_SETTINGS,
+			(await this.loadData()) as Partial<GotoPositionSettings>,
+		);
+	}
+
+	async saveSettings() {
+		await this.saveData(this.settings);
+	}
+
+	updateRibbonIcons(): void {
+		this.topButtonEl?.remove();
+		this.bottomButtonEl?.remove();
+		this.topButtonEl = null;
+		this.bottomButtonEl = null;
+
+		if (this.settings.showTopButton) {
+			this.topButtonEl = this.addRibbonIcon('chevrons-up', 'Go to top', () => {
+				this.runOnActiveMarkdownView(goToTop);
+			});
+		}
+
+		if (this.settings.showBottomButton) {
+			this.bottomButtonEl = this.addRibbonIcon('chevrons-down', 'Go to bottom', () => {
+				this.runOnActiveMarkdownView(goToBottom);
+			});
+		}
+	}
+
+	updateScrollButton(): void {
+		if (this.settings.showScrollButton) {
+			this.scrollButton.update();
+		} else {
+			this.scrollButton.dispose();
+		}
+	}
+
+	onunload() {
+		this.scrollButton.dispose();
+	}
+
+	private runOnActiveMarkdownView(fn: (view: MarkdownView) => void): void {
+		const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+		if (!view || view.getMode() !== 'source') {
+			return;
+		}
+		fn(view);
+	}
+}

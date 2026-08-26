@@ -1,0 +1,47 @@
+.goto-position-setting-button {
+	border: none;
+	box-shadow: none;
+	background: transparent;
+	padding: 0 var(--size-4-1);
+}
+
+.goto-position-fab {
+	position: fixed;
+	right: 1.5rem;
+	bottom: 3.5rem;
+	z-index: 100;
+	width: 2.25rem;
+	height: 2.25rem;
+	border-radius: 50%;
+	background-color: var(--background-primary);
+	color: color-mix(in srgb, var(--text-normal) 50%, transparent);
+	border: 2px solid color-mix(in srgb, var(--text-normal) 10%, transparent);
+	display: grid;
+	place-items: center;
+	cursor: pointer;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.2s ease;
+}
+
+.goto-position-fab-visible {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+body.is-mobile .goto-position-fab {
+	bottom: 5rem;
+}
+
+.goto-position-fab-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	line-height: 0;
+}
+
+.goto-position-fab svg {
+	display: block;
+	width: 1.1rem;
+	height: 1.1rem;
+}
