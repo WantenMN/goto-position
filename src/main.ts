@@ -1,4 +1,4 @@
-import { MarkdownView, Plugin } from 'obsidian';
+import { App, MarkdownView, Plugin, Workspace } from 'obsidian';
 import { goToBottom, goToTop } from './commands';
 import { ScrollButton } from './scroll-button';
 import {
@@ -6,6 +6,14 @@ import {
 	GotoPositionSettings,
 	GotoPositionSettingTab,
 } from './settings';
+
+interface AppWithLeftRibbon extends App {
+	workspace: Workspace & {
+		leftRibbon: {
+			removeRibbonAction(id: string): void;
+		};
+	};
+}
 
 export default class GotoPositionPlugin extends Plugin {
 	settings!: GotoPositionSettings;
@@ -78,8 +86,8 @@ export default class GotoPositionPlugin extends Plugin {
 	}
 
 	updateRibbonIcons(): void {
-		this.topButtonEl?.remove();
-		this.bottomButtonEl?.remove();
+		this.removeRibbonButton(this.topButtonEl, 'Go to top');
+		this.removeRibbonButton(this.bottomButtonEl, 'Go to bottom');
 		this.topButtonEl = null;
 		this.bottomButtonEl = null;
 
@@ -94,6 +102,16 @@ export default class GotoPositionPlugin extends Plugin {
 				this.runOnActiveMarkdownView(goToBottom);
 			});
 		}
+	}
+
+	private removeRibbonButton(el: HTMLElement | null, title: string): void {
+		if (!el) {
+			return;
+		}
+		el.remove();
+		(this.app as AppWithLeftRibbon).workspace.leftRibbon.removeRibbonAction(
+			`${this.manifest.id}:${title}`,
+		);
 	}
 
 	updateScrollButton(): void {
