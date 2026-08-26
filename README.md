@@ -2,6 +2,8 @@
 
 Jump to the top or bottom of your notes with a single command, a click on the ribbon, or a floating button that appears while you scroll.
 
+<https://github.com/WantenMN/goto-position>
+
 ![demo](demo.gif)
 
 ## Commands
