@@ -48,6 +48,10 @@ export class ScrollButton {
 		scroller.addEventListener('input', this.onEditActivity, true);
 	}
 
+	reposition(): void {
+		this.updatePosition();
+	}
+
 	dispose(): void {
 		this.detach();
 		this.hide();
@@ -55,6 +59,7 @@ export class ScrollButton {
 			this.mutationObserver?.disconnect();
 			this.mutationObserver = null;
 			window.visualViewport?.removeEventListener('resize', this.updatePosition);
+			window.removeEventListener('resize', this.updatePosition);
 			this.buttonEl.remove();
 			this.buttonEl = null;
 		}
@@ -153,6 +158,7 @@ export class ScrollButton {
 				attributeFilter: ['style'],
 			});
 			window.visualViewport?.addEventListener('resize', this.updatePosition);
+			window.addEventListener('resize', this.updatePosition);
 		}
 		if (this.iconEl) {
 			setIcon(this.iconEl, direction === 'up' ? 'chevrons-up' : 'chevrons-down');
@@ -171,25 +177,40 @@ export class ScrollButton {
 	}
 
 	private updatePosition = (): void => {
-		if (!this.buttonEl || !Platform.isMobile) {
+		if (!this.buttonEl) {
 			return;
 		}
-		const toolbar = (this.app as AppWithMobileToolbar).mobileToolbar;
-		const toolbarVisible = toolbar?.isVisible ?? false;
-		const keyboardHeight = toPx(
-			getComputedStyle(document.documentElement).getPropertyValue(
-				'--keyboard-height',
-			),
-		);
-		const toolbarHeight = toolbarVisible
-			? toPx(document.body.getCssPropertyValue('--mobile-toolbar-height'))
-			: 0;
-		if (keyboardHeight <= 0 && !toolbarVisible) {
-			this.buttonEl.setCssProps({ bottom: '' });
+		if (Platform.isMobile) {
+			const toolbar = (this.app as AppWithMobileToolbar).mobileToolbar;
+			const toolbarVisible = toolbar?.isVisible ?? false;
+			const keyboardHeight = toPx(
+				getComputedStyle(document.documentElement).getPropertyValue(
+					'--keyboard-height',
+				),
+			);
+			const toolbarHeight = toolbarVisible
+				? toPx(document.body.getCssPropertyValue('--mobile-toolbar-height'))
+				: 0;
+			if (keyboardHeight <= 0 && !toolbarVisible) {
+				this.buttonEl.setCssProps({ bottom: '' });
+				return;
+			}
+			this.buttonEl.setCssProps({
+				bottom: `${keyboardHeight + toolbarHeight + TOOLBAR_GAP}px`,
+			});
 			return;
 		}
+
+		const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+		if (!view) {
+			this.buttonEl.setCssProps({ right: '' });
+			return;
+		}
+		const rect = view.containerEl.getBoundingClientRect();
+		const win = view.containerEl.ownerDocument.defaultView ?? window;
+		const gap = Math.max(0, win.innerWidth - rect.right);
 		this.buttonEl.setCssProps({
-			bottom: `${keyboardHeight + toolbarHeight + TOOLBAR_GAP}px`,
+			right: `${24 + gap}px`,
 		});
 	};
 

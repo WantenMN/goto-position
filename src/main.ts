@@ -26,6 +26,12 @@ export default class GotoPositionPlugin extends Plugin {
 			}),
 		);
 
+		this.registerEvent(
+			this.app.workspace.on('layout-change', () => {
+				this.scrollButton.reposition();
+			}),
+		);
+
 		this.addCommand({
 			id: 'go-to-top',
 			name: 'Go to top',
