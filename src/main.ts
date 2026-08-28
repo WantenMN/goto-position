@@ -93,13 +93,13 @@ export default class GotoPositionPlugin extends Plugin {
 
 		if (this.settings.showTopButton) {
 			this.topButtonEl = this.addRibbonIcon('chevrons-up', 'Go to top', () => {
-				this.runOnActiveMarkdownView(goToTop);
+				this.scrollActiveView('top');
 			});
 		}
 
 		if (this.settings.showBottomButton) {
 			this.bottomButtonEl = this.addRibbonIcon('chevrons-down', 'Go to bottom', () => {
-				this.runOnActiveMarkdownView(goToBottom);
+				this.scrollActiveView('bottom');
 			});
 		}
 	}
@@ -124,6 +124,32 @@ export default class GotoPositionPlugin extends Plugin {
 
 	onunload() {
 		this.scrollButton.dispose();
+	}
+
+	private scrollActiveView(direction: 'top' | 'bottom'): void {
+		let view = this.app.workspace.getActiveViewOfType(MarkdownView);
+		if (!view) {
+			const leaves = this.app.workspace.getLeavesOfType('markdown');
+			const first = leaves[0];
+			if (first) view = first.view as MarkdownView;
+		}
+		if (!view) return;
+		const scroller =
+			view.contentEl.querySelector<HTMLElement>('.cm-scroller') ??
+			view.contentEl.querySelector<HTMLElement>('.markdown-preview-view');
+		const target = scroller ?? view.contentEl;
+		if (view.getMode() === 'source') {
+			const hadFocus = view.editor.hasFocus?.() ?? false;
+			if (hadFocus) {
+				if (direction === 'top') goToTop(view);
+				else goToBottom(view);
+				return;
+			}
+		}
+		target.scrollTo({
+			top: direction === 'top' ? 0 : target.scrollHeight,
+			behavior: 'instant' as ScrollBehavior,
+		});
 	}
 
 	private runOnActiveMarkdownView(fn: (view: MarkdownView) => void): void {
