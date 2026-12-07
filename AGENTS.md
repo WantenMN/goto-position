@@ -1,5 +1,12 @@
 # Obsidian community plugin
 
+## General rules
+
+- No comments in code, ever: no comment syntax in any source file (`*.ts`, `*.js`, `*.mjs`, `*.css`, `*.html`, `*.json`, `.gitignore`, yaml), including `//`, `/* */`, `<!-- -->`, `#`. Also avoid `//` inside JS/TS strings, `/*` in CSS, and `#` in shell/yaml.
+- Commits use semantic format with English messages: `feat: ...`, `fix: ...`, `docs: ...`, `refactor: ...`, `chore: ...`.
+- Never add `Co-Authored-By` or other co-author trailers to commit messages.
+- When local investigation cannot resolve an issue, search the web for official docs, issue trackers, or community discussions instead of repeated trial and error.
+
 ## Project overview
 
 - Target: Obsidian Community Plugin (TypeScript → bundled JavaScript).
