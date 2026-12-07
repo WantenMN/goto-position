@@ -1,5 +1,5 @@
 import { App, MarkdownView, Plugin, Workspace } from 'obsidian';
-import { goToBottom, goToTop } from './commands';
+import { goToBottom, goToTop, scrollViewTo } from './commands';
 import { ScrollButton } from './scroll-button';
 import {
 	DEFAULT_SETTINGS,
@@ -46,7 +46,7 @@ export default class GotoPositionPlugin extends Plugin {
 			icon: 'chevrons-up',
 			checkCallback: (checking) => {
 				const view = this.app.workspace.getActiveViewOfType(MarkdownView);
-				if (!view || view.getMode() !== 'source') {
+				if (!view) {
 					return false;
 				}
 				if (!checking) {
@@ -62,7 +62,7 @@ export default class GotoPositionPlugin extends Plugin {
 			icon: 'chevrons-down',
 			checkCallback: (checking) => {
 				const view = this.app.workspace.getActiveViewOfType(MarkdownView);
-				if (!view || view.getMode() !== 'source') {
+				if (!view) {
 					return false;
 				}
 				if (!checking) {
@@ -129,27 +129,21 @@ export default class GotoPositionPlugin extends Plugin {
 	private scrollActiveView(direction: 'top' | 'bottom'): void {
 		let view = this.app.workspace.getActiveViewOfType(MarkdownView);
 		if (!view) {
-			const leaves = this.app.workspace.getLeavesOfType('markdown');
-			const first = leaves[0];
-			if (first) view = first.view as MarkdownView;
+			const first = this.app.workspace.getLeavesOfType('markdown')[0];
+			view = (first?.view as MarkdownView | undefined) ?? null;
 		}
-		if (!view) return;
-		const scroller =
-			view.contentEl.querySelector<HTMLElement>('.cm-scroller') ??
-			view.contentEl.querySelector<HTMLElement>('.markdown-preview-view');
-		const target = scroller ?? view.contentEl;
-		if (view.getMode() === 'source') {
-			const hadFocus = view.editor.hasFocus?.() ?? false;
-			if (hadFocus) {
-				if (direction === 'top') goToTop(view);
-				else goToBottom(view);
-				return;
+		if (!view) {
+			return;
+		}
+		if (view.getMode() === 'source' && (view.editor.hasFocus?.() ?? false)) {
+			if (direction === 'top') {
+				goToTop(view);
+			} else {
+				goToBottom(view);
 			}
+			return;
 		}
-		target.scrollTo({
-			top: direction === 'top' ? 0 : target.scrollHeight,
-			behavior: 'instant' as ScrollBehavior,
-		});
+		scrollViewTo(view, direction);
 	}
 
 	private runOnActiveMarkdownView(fn: (view: MarkdownView) => void): void {

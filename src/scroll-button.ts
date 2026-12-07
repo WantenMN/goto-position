@@ -1,5 +1,5 @@
 import { App, MarkdownView, Platform, setIcon } from 'obsidian';
-import { goToBottom, goToTop } from './commands';
+import { getViewScroller, goToBottom, goToTop, scrollViewTo } from './commands';
 
 interface AppWithMobileToolbar extends App {
 	mobileToolbar?: {
@@ -38,19 +38,15 @@ export class ScrollButton {
 		window.addEventListener('scroll', this.onScrollGlobal, true);
 
 		const view = this.app.workspace.getActiveViewOfType(MarkdownView);
-		if (!view || view.getMode() !== 'source') {
+		if (!view) {
 			return;
 		}
-		const scroller = view.contentEl.querySelector<HTMLElement>('.cm-scroller');
+		const scroller = this.getScrollerForView(view);
 		if (!scroller) {
 			return;
 		}
-		this.scroller = scroller;
 		this.targetView = view;
-		this.lastScrollTop = scroller.scrollTop;
-		scroller.addEventListener('scroll', this.onScroll, { passive: true });
-		scroller.addEventListener('keydown', this.onEditActivity, true);
-		scroller.addEventListener('input', this.onEditActivity, true);
+		this.attachScroller(scroller);
 	}
 
 	reposition(): void {
@@ -71,14 +67,31 @@ export class ScrollButton {
 	}
 
 	private detach(): void {
-		if (this.scroller) {
-			this.scroller.removeEventListener('scroll', this.onScroll);
-			this.scroller.removeEventListener('keydown', this.onEditActivity, true);
-			this.scroller.removeEventListener('input', this.onEditActivity, true);
-			this.scroller = null;
-		}
+		this.detachScroller();
 		window.removeEventListener('wheel', this.onWheel);
 		window.removeEventListener('scroll', this.onScrollGlobal, true);
+	}
+
+	private attachScroller(scroller: HTMLElement): void {
+		if (this.scroller === scroller) {
+			return;
+		}
+		this.detachScroller();
+		this.scroller = scroller;
+		this.lastScrollTop = scroller.scrollTop;
+		scroller.addEventListener('scroll', this.onScroll, { passive: true });
+		scroller.addEventListener('keydown', this.onEditActivity, true);
+		scroller.addEventListener('input', this.onEditActivity, true);
+	}
+
+	private detachScroller(): void {
+		if (!this.scroller) {
+			return;
+		}
+		this.scroller.removeEventListener('scroll', this.onScroll);
+		this.scroller.removeEventListener('keydown', this.onEditActivity, true);
+		this.scroller.removeEventListener('input', this.onEditActivity, true);
+		this.scroller = null;
 	}
 
 	private findViewForNode(node: Node): MarkdownView | null {
@@ -93,7 +106,7 @@ export class ScrollButton {
 	}
 
 	private getScrollerForView(view: MarkdownView): HTMLElement | null {
-		return view.contentEl.querySelector<HTMLElement>('.cm-scroller');
+		return getViewScroller(view);
 	}
 
 	private onEditActivity = (): void => {
@@ -123,7 +136,7 @@ export class ScrollButton {
 		this.lastScrollTop = current;
 
 		if (direction) {
-			const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+			const view = this.findViewForNode(el);
 			if (view) this.targetView = view;
 			this.show(direction);
 		}
@@ -135,9 +148,14 @@ export class ScrollButton {
 		if (!target.instanceOf(HTMLElement)) return;
 		if (target === this.scroller) return;
 		const view = this.findViewForNode(target);
-		if (!view || view.getMode() !== 'source') return;
+		if (!view) return;
 		const scroller = this.getScrollerForView(view);
 		if (!scroller || scroller !== target) return;
+		this.targetView = view;
+		if (scroller !== this.scroller) {
+			this.attachScroller(scroller);
+			return;
+		}
 		if (Date.now() < this.suppressUntil) {
 			this.lastScrollTop = scroller.scrollTop;
 			return;
@@ -148,8 +166,6 @@ export class ScrollButton {
 		else if (current > this.lastScrollTop) direction = 'down';
 		this.lastScrollTop = current;
 		if (direction) {
-			this.targetView = view;
-			this.scroller = scroller;
 			this.show(direction);
 		}
 	};
@@ -168,16 +184,17 @@ export class ScrollButton {
 		if (!view) {
 			view = this.app.workspace.getActiveViewOfType(MarkdownView);
 		}
-		if (!view || view.getMode() !== 'source') {
+		if (!view) {
 			return;
 		}
 		const direction = event.deltaY < 0 ? 'up' : 'down';
 		const scroller = this.getScrollerForView(view);
 		if (scroller) {
 			if (this.scroller !== scroller) {
-				this.scroller = scroller;
+				this.attachScroller(scroller);
+			} else {
+				this.lastScrollTop = scroller.scrollTop;
 			}
-			this.lastScrollTop = scroller.scrollTop;
 		}
 		this.targetView = view;
 		this.show(direction);
@@ -212,26 +229,23 @@ export class ScrollButton {
 			});
 			this.buttonEl.addEventListener('click', () => {
 				const view = this.targetView ?? this.app.workspace.getActiveViewOfType(MarkdownView);
-				if (!view || view.getMode() !== 'source') {
+				if (!view) {
 					return;
 				}
-				const hadFocus = view.editor.hasFocus?.() ?? false;
-				if (hadFocus) {
-					if (this.direction === 'up') {
+				const edge = this.direction === 'up' ? 'top' : 'bottom';
+				const editing = view.getMode() === 'source' && (view.editor.hasFocus?.() ?? false);
+				if (editing) {
+					if (edge === 'top') {
 						goToTop(view);
 					} else {
 						goToBottom(view);
 					}
-				} else {
-					const scroller = this.getScrollerForView(view);
-					if (scroller) {
-						if (this.direction === 'up') {
-							scroller.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-						} else {
-							scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'instant' as ScrollBehavior });
-						}
-						this.lastScrollTop = scroller.scrollTop;
-					}
+				} else if (!scrollViewTo(view, edge)) {
+					return;
+				}
+				const scroller = getViewScroller(view);
+				if (scroller) {
+					this.lastScrollTop = scroller.scrollTop;
 				}
 				this.suppressUntil = Date.now() + SUPPRESS_MS;
 				this.show(this.direction === 'up' ? 'down' : 'up');

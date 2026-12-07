@@ -6,7 +6,7 @@ Jump to the top or bottom of your notes with a single command, a click on the ri
 
 ## Commands
 
-The plugin provides two commands, available whenever you are editing a note:
+The plugin provides two commands, available in both edit and reading views whenever a note is open:
 
 - **Go to top** — moves the cursor to the first line of the note and centers it on screen, so the beginning of the note is right in front of you.
 - **Go to bottom** — moves the cursor to the last line of the note and centers it on screen, so you can keep editing without scrolling further.
@@ -15,7 +15,7 @@ Both commands work from the command palette, hotkeys, and the mobile toolbar. Yo
 
 ## Floating jump button
 
-While scrolling a note in edit mode, a circular button appears at the bottom of the screen:
+While scrolling a note in edit or reading view, a circular button appears at the bottom of the screen:
 
 - Scrolling up shows an **up arrow**; tapping it jumps straight to the top.
 - Scrolling down shows a **down arrow**; tapping it jumps straight to the bottom.
