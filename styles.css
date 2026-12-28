@@ -30,7 +30,7 @@
 }
 
 body.is-mobile .goto-position-fab {
-	bottom: 5rem;
+	bottom: max(5rem, calc(var(--navbar-bottom-offset, 0px) + var(--navbar-height, 0px) + 1rem));
 }
 
 .goto-position-fab-icon {
