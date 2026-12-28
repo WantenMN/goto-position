@@ -101,9 +101,16 @@ npm run build
 
 ## Versioning & releases
 
-- Bump `version` in `manifest.json` (SemVer) and update `versions.json` to map plugin version → minimum app version.
-- Create a GitHub release whose tag exactly matches `manifest.json`'s `version`. Do not use a leading `v`.
-- Attach `manifest.json`, `main.js`, and `styles.css` (if present) to the release as individual assets.
+When asked to publish a stable release, follow these steps. Replace `X.Y.Z` with the target SemVer version.
+
+1. Review recent commits and releases with `git log --oneline -10` and `gh release list`. Run `npm run lint` and `npm run build`. Commit the tested changes separately using the repository's English semantic commit format.
+2. Run `npm version X.Y.Z --no-git-tag-version` on `main`. Verify that `package.json`, `package-lock.json` and `manifest.json` agree and that `versions.json` maps the new version to `minAppVersion`. Stage these four files and commit with `chore: release X.Y.Z`.
+3. Create an annotated tag with `git tag -a X.Y.Z -m "X.Y.Z"`. Match the manifest version exactly, without a leading `v`. Push both refs with `git push --atomic origin main refs/tags/X.Y.Z`.
+4. Use `gh run list --commit <release-commit-sha> --event push` and `gh run watch <run-id> --exit-status` to wait for both **Node.js build** and **Release Obsidian plugin**. Publish only after both succeed, including every Node.js matrix job.
+5. Edit the draft created by `.github/workflows/release.yml`. Check the previous release with `gh release view <previous-tag>`. Keep the version as the title and start the English notes with `## X.Y.Z`, followed by a blank line and concise bullets such as `- Fix: ...` or `- Feature: ...`. Describe the actual changes since the previous tag.
+6. Verify the draft tag, notes and individual attachments (`main.js`, `manifest.json` and `styles.css` when present). Publish with `gh release edit X.Y.Z --draft=false --latest`.
+7. Run `gh release view` without a tag to confirm the new version is Latest, is public as a stable release and has all expected assets. Check `git status -sb` and report the release URL and CI results.
+
 - After the initial release, follow the process to add/update your plugin in the community catalog as required.
 
 ## Security, privacy, and compliance
